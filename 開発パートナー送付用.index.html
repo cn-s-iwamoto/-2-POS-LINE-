@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LINE連携 モックアップ & メリット図解</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Smooth transitions */
+        .screen-transition { transition: opacity 0.3s ease-in-out; }
+        .fade-enter { opacity: 0; }
+        .fade-enter-active { opacity: 1; }
+
+        /* イントロシーン：スマホをかざすアニメーション */
+        @keyframes intro-hover {
+            0%, 100% { transform: translate(50px, 40px) rotate(15deg); }
+            50% { transform: translate(0px, 0px) rotate(-5deg); }
+        }
+        .animate-intro-hover {
+            animation: intro-hover 3s ease-in-out infinite;
+        }
+
+        /* イントロシーン：NFC波紋アニメーション */
+        @keyframes intro-ripple {
+            0%, 40% { transform: scale(0.5); opacity: 0; border-width: 6px; }
+            50% { transform: scale(1); opacity: 1; border-color: #3b82f6; }
+            80%, 100% { transform: scale(2.2); opacity: 0; border-width: 1px; }
+        }
+        .animate-intro-ripple {
+            animation: intro-ripple 3s ease-out infinite;
+        }
+
+        /* クーポン使用時のアニメーション */
+        @keyframes stamp-press {
+            0% { transform: scale(3) rotate(-20deg); opacity: 0; }
+            50% { transform: scale(0.8) rotate(-10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-15deg); opacity: 1; }
+        }
+        .used-stamp {
+            animation: stamp-press 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans overflow-hidden text-gray-800 relative">
+
+<div class="flex h-screen">
+
+    <!-- 左側：サイドバー（操作メニュー） -->
+    <div id="sidebar" class="bg-white shadow-xl z-50 flex flex-col w-80 transition-all duration-300 relative">
+        <div class="h-16 flex items-center justify-between px-4 border-b border-gray-200 bg-slate-800 text-white">
+            <span class="font-bold">操作メニュー</span>
+            <button onclick="toggleSidebar()" class="p-2 rounded hover:bg-slate-700 transition-colors">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-4 no-scrollbar">
+            <div id="sidebar-content" class="space-y-4 pb-10">
+                
+                <!-- フロー1：店頭からの新規登録 -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
+                    <button onclick="toggleAccordion('flow1')" class="w-full text-left p-3 text-sm font-bold text-gray-700 bg-white border-b flex justify-between items-center hover:bg-gray-50">
+                        <span><i class="fa-solid fa-user-plus text-blue-500 mr-2 w-5 text-center"></i>フロー1: 新規登録</span>
+                        <i id="flow1-icon" class="fa-solid fa-chevron-up text-gray-400 transition-transform"></i>
+                    </button>
+                    <ul id="flow1" class="p-3 space-y-3 relative">
+                        <div class="absolute left-5 top-4 bottom-4 w-px bg-blue-200"></div>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_qr_touch', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">1. 店頭タッチ (NFC)</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_add_friend', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">2. 友だち追加画面</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_line_talk', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">3. LINEトーク画面</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_line_auth', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">4. LINE認可画面</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_login_select', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">5. マイページログイン</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-blue-400"></div>
+                            <button onclick="jumpTo('view_register', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-blue-600 transition-colors">6. 新規会員登録</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-green-500"></div>
+                            <button onclick="jumpTo('view_member_card', true)" class="text-[11px] font-bold text-left w-full text-green-600 hover:text-green-500 transition-colors">7. 会員証 (登録完了)</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- フロー2：既存会員の連携 -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
+                    <button onclick="toggleAccordion('flow2')" class="w-full text-left p-3 text-sm font-bold text-gray-700 bg-white border-b flex justify-between items-center hover:bg-gray-50">
+                        <span><i class="fa-solid fa-link text-orange-500 mr-2 w-5 text-center"></i>フロー2: 既存会員連携</span>
+                        <i id="flow2-icon" class="fa-solid fa-chevron-down text-gray-400 transition-transform"></i>
+                    </button>
+                    <ul id="flow2" class="hidden p-3 space-y-3 relative">
+                        <div class="absolute left-5 top-4 bottom-4 w-px bg-orange-200"></div>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-orange-400"></div>
+                            <button onclick="jumpTo('view_line_talk', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-orange-600 transition-colors">1. LINEトーク画面</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-orange-400"></div>
+                            <button onclick="jumpTo('view_line_auth', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-orange-600 transition-colors">2. LINE認可画面</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-orange-400"></div>
+                            <button onclick="jumpTo('view_login_select', false)" class="text-[11px] font-medium text-left w-full text-gray-600 hover:text-orange-600 transition-colors">3. マイページログイン</button>
+                        </li>
+                        <li class="relative pl-6">
+                            <div class="absolute left-[5px] top-1 w-2 h-2 rounded-full bg-green-500"></div>
+                            <button onclick="jumpTo('view_member_card', true)" class="text-[11px] font-bold text-left w-full text-green-600 hover:text-green-500 transition-colors">4. 会員証 (連携完了)</button>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- 各種機能画面 -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
+                    <button onclick="toggleAccordion('features')" class="w-full text-left p-3 text-sm font-bold text-gray-700 bg-white border-b flex justify-between items-center hover:bg-gray-50">
+                        <span><i class="fa-solid fa-layer-group text-purple-500 mr-2 w-5 text-center"></i>各種機能画面</span>
+                        <i id="features-icon" class="fa-solid fa-chevron-down text-gray-400 transition-transform"></i>
+                    </button>
+                    <ul id="features" class="hidden p-3 space-y-2">
+                        <li><button onclick="jumpTo('view_member_card', true)" class="text-xs text-left text-gray-600 hover:text-purple-600 w-full py-1"><i class="fa-solid fa-id-card w-5 text-center mr-1"></i>デジタル会員証</button></li>
+                        <li><button onclick="jumpTo('view_member_info', true)" class="text-xs text-left text-gray-600 hover:text-purple-600 w-full py-1"><i class="fa-regular fa-address-card w-5 text-center mr-1"></i>ご登録情報</button></li>
+                        <li><button onclick="jumpTo('view_point_history', true)" class="text-xs text-left text-gray-600 hover:text-purple-600 w-full py-1"><i class="fa-solid fa-clock-rotate-left w-5 text-center mr-1"></i>ポイント履歴</button></li>
+                        <li><button onclick="jumpTo('view_coupon_list', true)" class="text-xs text-left text-gray-600 hover:text-purple-600 w-full py-1"><i class="fa-solid fa-ticket w-5 text-center mr-1"></i>マイクーポン</button></li>
+                        <li><button onclick="jumpTo('view_ticket_list', true)" class="text-xs text-left text-gray-600 hover:text-purple-600 w-full py-1"><i class="fa-solid fa-clipboard-list w-5 text-center mr-1"></i>デジタル回数券</button></li>
+                    </ul>
+                </div>
+
+                <!-- メッセージ配信 -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
+                    <div class="p-3 text-sm font-bold text-gray-700 bg-white border-b flex items-center">
+                        <i class="fa-regular fa-paper-plane text-emerald-500 mr-2 w-5 text-center"></i>セグメント配信
+                    </div>
+                    <div class="p-3 space-y-2">
+                        <p class="text-[10px] text-gray-500 mb-2 leading-tight">顧客情報に基づいた配信イメージ</p>
+                        <button onclick="scenarioSegment1()" class="w-full text-left px-3 py-2 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs flex flex-col transition-colors">
+                            <span class="font-bold text-emerald-700 mb-0.5">休眠顧客掘り起こし</span>
+                            <span class="text-[10px] text-gray-600">「半年以上来店がない方」へ</span>
+                        </button>
+                        <button onclick="scenarioSegment2()" class="w-full text-left px-3 py-2 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs flex flex-col transition-colors">
+                            <span class="font-bold text-emerald-700 mb-0.5">お誕生日月クーポン</span>
+                            <span class="text-[10px] text-gray-600">「今月お誕生日の方」へ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 大画面スライド：導入メリット (改修) -->
+                <div class="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden border-l-4 border-rose-500">
+                    <button onclick="toggleAccordion('benefits')" class="w-full text-left p-3 text-sm font-bold text-gray-700 bg-white border-b flex justify-between items-center hover:bg-gray-50">
+                        <span><i class="fa-solid fa-chart-line text-rose-500 mr-2 w-5 text-center"></i>システム導入メリット</span>
+                        <i id="benefits-icon" class="fa-solid fa-chevron-up text-gray-400 transition-transform"></i>
+                    </button>
+                    <ul id="benefits" class="p-3 space-y-2">
+                        <p class="text-[10px] text-rose-500 font-bold mb-2 leading-tight">※図解スライドが表示されます</p>
+                        <li><button onclick="openSlideMode(0)" class="text-[11px] font-bold text-left text-gray-700 hover:text-rose-600 w-full py-1.5 flex items-center"><i class="fa-solid fa-play text-rose-400 mr-2"></i>全体像</button></li>
+                        <li><button onclick="openSlideMode(1)" class="text-[11px] font-bold text-left text-gray-700 hover:text-rose-600 w-full py-1.5 flex items-center"><span class="bg-rose-100 text-rose-600 rounded-full w-4 h-4 flex items-center justify-center font-bold mr-1.5">1</span>HP連携</button></li>
+                        <li><button onclick="openSlideMode(2)" class="text-[11px] font-bold text-left text-gray-700 hover:text-rose-600 w-full py-1.5 flex items-center"><span class="bg-rose-100 text-rose-600 rounded-full w-4 h-4 flex items-center justify-center font-bold mr-1.5">2</span>コスト削減</button></li>
+                        <li><button onclick="openSlideMode(3)" class="text-[11px] font-bold text-left text-gray-700 hover:text-rose-600 w-full py-1.5 flex items-center"><span class="bg-rose-100 text-rose-600 rounded-full w-4 h-4 flex items-center justify-center font-bold mr-1.5">3</span>集客支援</button></li>
+                    </ul>
+                </div>
+
+            </div>
+            <!-- 閉じた時のアイコン表示用 -->
+            <div id="sidebar-collapsed" class="hidden flex flex-col items-center space-y-4 pt-2">
+                <button onclick="jumpTo('view_qr_touch', false)" title="フロー1" class="p-2 rounded-full hover:bg-blue-100 text-blue-600"><i class="fa-solid fa-user-plus"></i></button>
+                <button onclick="jumpTo('view_line_talk', false)" title="フロー2" class="p-2 rounded-full hover:bg-orange-100 text-orange-500"><i class="fa-solid fa-link"></i></button>
+                <button onclick="jumpTo('view_member_card', true)" title="機能画面" class="p-2 rounded-full hover:bg-purple-100 text-purple-500"><i class="fa-solid fa-layer-group"></i></button>
+                <button onclick="scenarioSegment1()" title="配信" class="p-2 rounded-full hover:bg-emerald-100 text-emerald-500"><i class="fa-regular fa-paper-plane"></i></button>
+                <button onclick="openSlideMode(0)" title="メリット" class="p-2 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 shadow-sm"><i class="fa-solid fa-chart-line"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 右側：メインエリア -->
+    <div class="flex-1 relative overflow-hidden bg-gray-200 flex flex-col">
+        
+        <!-- ==========================================
+             A. イントロシーン（店頭POPでかざすイラスト）
+             ========================================== -->
+        <div id="intro-scene" class="absolute inset-0 z-40 bg-gray-100 flex flex-col items-center justify-center transition-all duration-500 opacity-100">
+            <div class="text-center mb-12">
+                <h2 class="text-2xl lg:text-3xl font-bold text-slate-800 mb-3 tracking-wide">店舗での友だち追加フロー</h2>
+                <p class="text-slate-500 font-medium">店頭のPOP（NFCタグ）にスマートフォンをかざしてスタートします</p>
+            </div>
+
+            <!-- イラストエリア -->
+            <div class="relative w-80 h-80 cursor-pointer flex items-center justify-center group" onclick="performIntroTouch()">
+                <!-- 波紋エフェクト -->
+                <div class="absolute w-36 h-36 border-4 border-blue-400 rounded-full animate-intro-ripple z-0"></div>
+                <div class="absolute w-36 h-36 border-4 border-blue-300 rounded-full animate-intro-ripple z-0" style="animation-delay: 0.5s;"></div>
+
+                <!-- 店舗側のPOP (NFCリーダー) -->
+                <div class="absolute -ml-16 w-44 h-64 bg-white rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.15)] flex flex-col items-center justify-center border-b-8 border-gray-300 transform -rotate-12 z-10 transition-transform duration-300 group-hover:-rotate-6">
+                    <h3 class="text-sm font-bold text-gray-800 mb-6 tracking-widest border-b-2 border-gray-800 pb-1">クラブネッツ</h3>
+                    <div class="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-4 border border-blue-100 shadow-inner">
+                        <i class="fa-solid fa-wifi text-4xl text-blue-500 rotate-45 ml-1 mt-1"></i>
+                    </div>
+                    <p class="text-[11px] font-bold text-white bg-slate-800 px-4 py-1.5 rounded-full mt-2 shadow-md">NFC TOUCH</p>
+                </div>
+
+                <!-- ユーザーのスマホ -->
+                <div class="absolute ml-28 mt-20 w-36 h-[280px] bg-slate-800 rounded-[2rem] shadow-2xl border-[6px] border-slate-700 animate-intro-hover z-20 flex flex-col items-center p-2 transition-transform duration-300 group-hover:scale-105">
+                    <div class="w-12 h-1.5 bg-slate-600 rounded-full mb-3 mt-1"></div>
+                    <div class="w-full flex-1 bg-gradient-to-b from-[#06C755] to-[#05b34c] rounded-xl flex items-center justify-center shadow-inner relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-1/2 bg-white opacity-10"></div>
+                        <i class="fa-brands fa-line text-white text-6xl drop-shadow-md"></i>
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="performIntroTouch()" class="mt-16 bg-blue-600 text-white font-bold px-8 py-4 rounded-full shadow-[0_8px_20px_rgba(37,99,235,0.3)] hover:bg-blue-700 hover:-translate-y-1 transition-all active:scale-95 flex items-center z-30">
+                <i class="fa-solid fa-mobile-screen-button mr-3 text-xl"></i> イラストをクリックしてスマホをかざす
+            </button>
+        </div>
+
+        <!-- ==========================================
+             B. スマートフォン モックアップ（操作エリア）
+             ========================================== -->
+        <div id="phone-container" class="flex-1 flex flex-col items-center justify-center p-4 lg:p-8 opacity-0 scale-95 pointer-events-none transition-all duration-500 z-30">
+            
+            <!-- スマホの外枠 -->
+            <div class="w-[375px] h-[812px] bg-black rounded-[50px] p-2 shadow-[0_20px_50px_rgba(0,0,0,0.3)] relative flex-shrink-0 border-4 border-gray-800">
+                <!-- ノッチ -->
+                <div class="absolute top-0 inset-x-0 h-6 bg-black rounded-b-3xl w-40 mx-auto z-30"></div>
+                
+                <!-- 画面内エリア -->
+                <div class="bg-white w-full h-full rounded-[40px] overflow-hidden relative">
+                    
+                    <!-- 1. 友だち追加画面 (LINEのプロフィール風) -->
+                    <div id="view_add_friend" class="screen-view hidden h-full bg-white flex flex-col relative overflow-y-auto no-scrollbar pb-10">
+                        <div class="absolute top-0 w-full p-4 pt-10 flex justify-end z-20 space-x-4">
+                            <i class="fa-solid fa-magnifying-glass text-white drop-shadow-md text-lg cursor-pointer"></i>
+                            <i class="fa-solid fa-xmark text-white drop-shadow-md text-xl cursor-pointer"></i>
+                        </div>
+                        <div class="h-48 bg-slate-700 relative w-full flex-shrink-0">
+                            <div class="absolute inset-0 bg-gradient-to-b from-black/30 to-transparent z-10"></div>
+                            <img src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?q=80&w=1000&auto=format&fit=crop" class="w-full h-full object-cover" alt="cover" />
+                        </div>
+                        <div class="bg-white px-4 pt-4 relative flex-shrink-0">
+                            <div class="flex items-center">
+                                <div class="w-16 h-16 bg-white rounded-full p-0.5 shadow-sm -mt-10 mr-3 relative z-10">
+                                    <div class="w-full h-full bg-slate-800 rounded-full flex items-center justify-center text-white text-2xl font-serif font-bold">CN</div>
+                                </div>
+                                <div class="flex flex-col justify-center">
+                                    <div class="flex items-center">
+                                        <h2 class="text-[17px] font-bold text-gray-900 mr-2">クラブネッツ 恵比寿店</h2>
+                                        <span class="bg-green-100 text-green-600 text-[9px] px-1.5 py-0.5 rounded font-bold flex items-center">
+                                            <i class="fa-solid fa-shield mr-1"></i>認証済
+                                        </span>
+                                    </div>
+                                    <div class="text-[11px] text-gray-500 mt-0.5">友だち 5,700</div>
+                                </div>
+                            </div>
+                            <div class="mt-3 text-[11px] text-gray-600 flex items-center">
+                                <span class="text-green-600 font-bold mr-1">営業中</span> 水 11:00 - 21:00 <i class="fa-solid fa-chevron-down ml-1 text-gray-400"></i>
+                            </div>
+                            <div class="flex space-x-2 w-full mt-4">
+                                <button onclick="handleAddFriend()" class="flex-1 bg-[#06C755] text-white font-bold py-2.5 rounded text-xs flex items-center justify-center hover:bg-[#05b34c] transition-colors">
+                                    <i class="fa-solid fa-user-plus mr-1.5 text-sm"></i> 友だち追加
+                                </button>
+                                <button class="flex-1 bg-white border border-gray-300 text-gray-700 font-bold py-2.5 rounded text-xs flex items-center justify-center hover:bg-gray-50 transition-colors">
+                                    <i class="fa-regular fa-id-badge mr-1.5 text-sm"></i> ショップカード
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex border-b border-gray-200 mt-4 px-2 flex-shrink-0">
+                            <div class="px-4 py-2 border-b-2 border-black text-xs font-bold text-black">ショップカード</div>
+                            <div class="px-4 py-2 text-xs font-bold text-gray-400">基本情報</div>
+                            <div class="px-4 py-2 text-xs font-bold text-gray-400">最近の投稿</div>
+                        </div>
+                        <div class="p-4 bg-white flex-1">
+                            <h3 class="font-bold text-sm text-gray-800 mb-3">ショップカード</h3>
+                            <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 flex items-center justify-between relative overflow-hidden shadow-sm">
+                                <div class="pr-12 relative z-10">
+                                    <p class="text-xs font-bold text-gray-800 mb-2 leading-tight">5ポイント貯めるとポイント<br>カードの特典チケットを獲...</p>
+                                    <span class="bg-black text-white text-[10px] px-3 py-1 rounded-full font-bold">Get</span>
+                                </div>
+                                <div class="absolute -right-4 -bottom-4 opacity-80 z-0">
+                                    <div class="w-24 h-24 border-4 border-dashed border-gray-300 rounded-full flex items-center justify-center transform -rotate-12">
+                                        <span class="font-bold text-gray-400 text-lg tracking-widest" style="font-family: monospace;">STAMP</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. LINEトーク画面 -->
+                    <div id="view_line_talk" class="screen-view hidden h-full bg-[#7494C0] flex flex-col relative">
+                        <div class="bg-[#273246] text-white p-3 flex items-center shadow-md z-10 pt-8">
+                            <i class="fa-solid fa-chevron-left w-6 h-6 mr-2 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-base truncate">クラブネッツ 恵比寿店</div>
+                            <div class="w-6 h-6 flex items-center justify-center"><i class="fa-solid fa-bars"></i></div>
+                        </div>
+
+                        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 pb-56 no-scrollbar">
+                            <!-- メッセージはJSで動的に挿入 -->
+                        </div>
+
+                        <!-- リッチメニュー -->
+                        <div class="absolute bottom-0 w-full bg-white border-t border-gray-300 rounded-t-2xl overflow-hidden shadow-[0_-5px_15px_rgba(0,0,0,0.1)] z-20">
+                            <div class="p-2 flex justify-center border-b border-gray-100 bg-gray-50">
+                                <div class="w-10 h-1 bg-gray-300 rounded-full"></div>
+                            </div>
+                            
+                            <button onclick="handleRichMenuCard()" class="w-full bg-gradient-to-r from-[#F39C12] to-[#E67E22] text-white font-bold py-5 text-lg flex items-center justify-center active:opacity-80 transition-opacity">
+                                <i class="fa-solid fa-id-card mr-3 text-2xl"></i> 会員証 / マイページ
+                            </button>
+
+                            <div class="flex h-20">
+                                <button onclick="openSubPage('予約・スケジュール')" class="flex-1 border-r border-gray-200 bg-white flex flex-col items-center justify-center text-slate-600 active:bg-gray-100 transition-colors">
+                                    <i class="fa-regular fa-calendar-check text-xl mb-1 text-[#5DADE2]"></i>
+                                    <span class="text-[10px] font-bold">予約する</span>
+                                </button>
+                                <button onclick="openSubPage('店舗情報・営業時間')" class="flex-1 border-r border-gray-200 bg-white flex flex-col items-center justify-center text-slate-600 active:bg-gray-100 transition-colors">
+                                    <i class="fa-solid fa-shop text-xl mb-1 text-[#48C9B0]"></i>
+                                    <span class="text-[10px] font-bold">店舗情報</span>
+                                </button>
+                                <button onclick="openSubPage('Instagram')" class="flex-1 bg-white flex flex-col items-center justify-center text-slate-600 active:bg-gray-100 transition-colors">
+                                    <i class="fa-brands fa-instagram text-xl mb-1 text-[#E59866]"></i>
+                                    <span class="text-[10px] font-bold">Instagram</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. LINE認可画面 (ソーシャルログイン) -->
+                    <div id="view_line_auth" class="screen-view hidden h-full bg-white flex flex-col">
+                        <div class="p-4 flex items-center justify-between border-b pt-8">
+                            <div class="w-8"></div>
+                            <div class="font-bold text-sm">認証</div>
+                            <button onclick="switchScreen('view_line_talk')" class="text-sm text-gray-500">キャンセル</button>
+                        </div>
+                        
+                        <div class="p-6 flex-1 overflow-y-auto no-scrollbar flex flex-col items-center">
+                            <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4 border border-gray-200">
+                                <i class="fa-solid fa-user-plus text-2xl text-slate-400"></i>
+                            </div>
+                            <h2 class="font-bold text-lg mb-1">クラブネッツ 恵比寿店</h2>
+                            <p class="text-[10px] text-gray-400 mb-6 flex items-center">
+                                <i class="fa-solid fa-circle-check text-green-500 mr-1"></i> 提供: クラブネッツ
+                            </p>
+
+                            <p class="text-xs text-gray-600 mb-6 text-center leading-relaxed px-2">
+                                LINEアカウントに登録されている以下の情報を取得し、会員登録・ログインに利用します。
+                            </p>
+
+                            <div class="w-full bg-gray-50 rounded-lg border border-gray-200 p-4 mb-8">
+                                <div class="text-xs font-bold text-gray-700 mb-3 border-b pb-2">許可が必要な項目</div>
+                                <ul class="space-y-4">
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">ユーザー識別子</span>
+                                        <div class="w-8 h-4 bg-green-500 rounded-full relative"><div class="absolute right-0.5 top-0.5 w-3 h-3 bg-white rounded-full"></div></div>
+                                    </li>
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">プロフィール情報 (氏名等)</span>
+                                        <div class="w-8 h-4 bg-green-500 rounded-full relative"><div class="absolute right-0.5 top-0.5 w-3 h-3 bg-white rounded-full"></div></div>
+                                    </li>
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">メールアドレス</span>
+                                        <div class="w-8 h-4 bg-green-500 rounded-full relative"><div class="absolute right-0.5 top-0.5 w-3 h-3 bg-white rounded-full"></div></div>
+                                    </li>
+                                    <li class="flex justify-between items-center">
+                                        <span class="text-sm font-medium">電話番号</span>
+                                        <div class="w-8 h-4 bg-green-500 rounded-full relative"><div class="absolute right-0.5 top-0.5 w-3 h-3 bg-white rounded-full"></div></div>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <button onclick="switchScreen('view_login_select')" class="w-full bg-[#06C755] text-white font-bold py-3.5 rounded-lg shadow-sm hover:bg-[#05b34c] transition-colors mb-4">
+                                許可する
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. ログイン/新規登録 選択画面 -->
+                    <div id="view_login_select" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_line_auth')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">マイページ ログイン</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+
+                        <div class="p-6 flex-1 overflow-y-auto no-scrollbar">
+                            <div class="flex justify-center mb-6 mt-2">
+                                <div class="text-2xl font-bold tracking-wider text-slate-800">
+                                    ClubNets <span class="text-sm font-normal text-slate-500 block text-center mt-1">恵比寿店</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-5 mb-6 shadow-sm border border-gray-200">
+                                <h3 class="text-sm font-bold text-gray-800 mb-2 border-b pb-2">初めてご利用の方</h3>
+                                <p class="text-[11px] text-gray-500 mb-4">
+                                    LINEから取得した情報を利用して、簡単1分で新規会員登録が完了します。
+                                </p>
+                                <button onclick="switchScreen('view_register')" class="w-full bg-[#06C755] text-white font-bold py-3 rounded-lg flex justify-center items-center hover:bg-[#05b34c] transition-colors shadow-sm">
+                                    <i class="fa-solid fa-user-plus text-lg mr-2"></i>
+                                    新規会員登録へ進む
+                                </button>
+                            </div>
+
+                            <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
+                                <h3 class="text-sm font-bold text-gray-800 mb-2 border-b pb-2">既にカードをお持ちの方</h3>
+                                <p class="text-[11px] text-gray-500 mb-4">
+                                    お手元の会員カード番号と生年月日でログインし、LINEアカウントと連携します。
+                                </p>
+                                <form onsubmit="handleLogin(event)" class="space-y-4">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-700 mb-1">会員カード番号</label>
+                                        <input type="text" value="900000000" class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 bg-gray-50">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-gray-700 mb-1">生年月日 (ハイフンなし)</label>
+                                        <input type="text" value="19800101" placeholder="例) 19800101" class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 bg-gray-50">
+                                    </div>
+                                    <button type="submit" class="w-full bg-slate-800 text-white font-bold py-3 rounded-lg mt-2 flex justify-center items-center shadow-sm hover:bg-slate-700 transition-colors">
+                                        <i class="fa-solid fa-arrow-right-to-bracket mr-2"></i> 連携してログイン
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 5. 新規登録画面 (自動入力済) -->
+                    <div id="view_register" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_login_select')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">新規会員登録</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+
+                        <div class="p-5 flex-1 overflow-y-auto no-scrollbar">
+                            <div class="bg-green-50 border border-green-200 text-green-700 p-3 rounded-lg mb-4 flex items-start text-xs shadow-sm">
+                                <i class="fa-solid fa-circle-check mt-0.5 mr-2"></i>
+                                <div>LINEから情報を取得しました。<br>内容を確認し、不足項目を入力してください。</div>
+                            </div>
+
+                            <form onsubmit="handleRegister(event)" class="bg-white p-5 rounded-xl shadow-sm border border-gray-200 space-y-4">
+                                <div>
+                                    <label class="flex items-center text-xs font-bold text-gray-700 mb-1">氏名 <span class="ml-2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded">必須</span></label>
+                                    <input type="text" value="LINE 太郎" required class="w-full border border-gray-300 rounded-md p-2 text-sm bg-blue-50 focus:outline-none focus:ring-2 focus:ring-slate-400">
+                                </div>
+                                <div>
+                                    <label class="flex items-center text-xs font-bold text-gray-700 mb-1">メールアドレス <span class="ml-2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded">必須</span></label>
+                                    <input type="email" value="taro.line@example.com" required class="w-full border border-gray-300 rounded-md p-2 text-sm bg-blue-50 focus:outline-none focus:ring-2 focus:ring-slate-400">
+                                </div>
+                                <div>
+                                    <label class="flex items-center text-xs font-bold text-gray-700 mb-1">電話番号 (ハイフンなし) <span class="ml-2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded">必須</span></label>
+                                    <input type="tel" value="09012345678" required class="w-full border border-gray-300 rounded-md p-2 text-sm bg-blue-50 focus:outline-none focus:ring-2 focus:ring-slate-400">
+                                </div>
+                                <hr class="border-gray-100 my-2">
+                                <div>
+                                    <label class="flex items-center text-xs font-bold text-gray-700 mb-1">生年月日 (ハイフンなし) <span class="ml-2 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded">必須</span></label>
+                                    <input type="text" placeholder="例) 19900101" required class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400">
+                                </div>
+                                <div>
+                                    <label class="flex items-center text-xs font-bold text-gray-700 mb-1">性別</label>
+                                    <select class="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400 bg-white">
+                                        <option value="">選択してください</option>
+                                        <option value="male" selected>男性</option>
+                                        <option value="female">女性</option>
+                                        <option value="other">その他</option>
+                                    </select>
+                                </div>
+                                <div class="mt-6 pt-4 border-t border-gray-100">
+                                    <label class="flex items-center justify-center text-xs text-gray-600 mb-4 cursor-pointer">
+                                        <input type="checkbox" required class="mr-2 rounded text-slate-800 focus:ring-slate-800">
+                                        利用規約とプライバシーポリシーに同意する
+                                    </label>
+                                    <button type="submit" class="w-full bg-[#E67E22] text-white font-bold py-3.5 rounded-lg text-sm shadow-md hover:bg-[#D68910] transition-colors">
+                                        上記内容で会員登録
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- 6. 会員証画面 -->
+                    <div id="view_member_card" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8 z-10 relative">
+                            <i onclick="switchScreen('view_line_talk')" class="fa-solid fa-xmark w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">デジタル会員証</div>
+                            <i onclick="switchScreen('view_member_info')" class="fa-solid fa-gear w-6 h-6 text-gray-400 cursor-pointer flex items-center justify-center hover:text-gray-600"></i>
+                        </div>
+
+                        <div class="flex-1 overflow-y-auto no-scrollbar pb-10">
+                            <div class="bg-gradient-to-r from-yellow-600 via-yellow-400 to-yellow-600 p-4 text-white relative shadow-md">
+                                <div class="flex justify-between items-center relative z-10">
+                                    <div class="flex flex-col">
+                                        <span class="text-[10px] font-bold opacity-90 mb-0.5">現在のステータス</span>
+                                        <span class="text-lg font-bold tracking-wider drop-shadow-md flex items-center">
+                                            <i class="fa-solid fa-crown mr-2 text-yellow-100"></i>GOLD MEMBER
+                                        </span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[10px] opacity-90 block">LINE 太郎 様</span>
+                                        <span class="text-[10px] opacity-90 block">NO. 12345678</span>
+                                    </div>
+                                </div>
+                                <i class="fa-solid fa-ranking-star absolute -bottom-4 -right-2 text-6xl opacity-20 text-white"></i>
+                            </div>
+
+                            <div class="p-4 space-y-4 -mt-2 relative z-10">
+                                <div class="bg-white rounded-xl p-5 shadow-md border border-gray-200 flex flex-col items-center">
+                                    <p class="text-xs text-gray-500 mb-3">店頭のリーダーにかざしてください</p>
+                                    <div class="bg-white p-2 border-2 border-gray-100 rounded-lg mb-2 shadow-inner">
+                                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=12345678" alt="QR Code" class="w-32 h-32 opacity-90" />
+                                    </div>
+                                    <span class="text-[11px] tracking-widest font-mono text-gray-400">1234567890123</span>
+                                </div>
+
+                                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 flex items-center justify-between">
+                                    <div>
+                                        <div class="text-xs text-gray-500 font-bold mb-1">保有ポイント</div>
+                                        <div class="text-3xl font-bold text-[#E67E22] font-mono leading-none mb-1">1,250 <span class="text-xs text-gray-600 font-sans">pt</span></div>
+                                        <div class="text-[10px] text-gray-400 current-time-display"></div>
+                                    </div>
+                                    <button onclick="switchScreen('view_point_history')" class="bg-orange-50 text-orange-600 border border-orange-200 text-xs font-bold px-3 py-2 rounded-lg hover:bg-orange-100 transition-colors flex items-center">
+                                        <i class="fa-solid fa-clock-rotate-left mr-1"></i> 履歴
+                                    </button>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button onclick="switchScreen('view_coupon_list')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 flex flex-col items-center justify-center hover:bg-gray-50 transition-colors relative">
+                                        <div class="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm animate-pulse">1枚</div>
+                                        <i class="fa-solid fa-ticket text-2xl text-pink-500 mb-2"></i>
+                                        <span class="text-xs font-bold text-gray-700">クーポン</span>
+                                    </button>
+                                    <button onclick="switchScreen('view_ticket_list')" class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 flex flex-col items-center justify-center hover:bg-gray-50 transition-colors relative">
+                                        <div class="absolute -top-2 -right-2 bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">残 <span id="ticket-badge-count">3</span></div>
+                                        <i class="fa-solid fa-clipboard-list text-2xl text-blue-500 mb-2"></i>
+                                        <span class="text-xs font-bold text-gray-700">デジタル回数券</span>
+                                    </button>
+                                </div>
+                                
+                                <div class="bg-white rounded-xl p-4 shadow-sm border border-gray-200 mt-2">
+                                    <h3 class="text-[11px] font-bold text-gray-500 mb-3 border-b pb-2 flex items-center">
+                                        <i class="fa-regular fa-bell mr-1"></i> 店舗からのお知らせ
+                                    </h3>
+                                    <ul class="space-y-3 text-xs">
+                                        <li class="flex items-start cursor-pointer hover:bg-gray-50 p-1 -ml-1 rounded transition-colors" onclick="openNotice('rank')">
+                                            <span class="text-[9px] text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded mr-2 mt-0.5 font-bold border border-blue-100 flex-shrink-0">NEW</span>
+                                            <span class="text-gray-700 leading-tight">会員ランク制度がスタートしました！</span>
+                                        </li>
+                                        <li class="flex items-start cursor-pointer hover:bg-gray-50 p-1 -ml-1 rounded transition-colors" onclick="openNotice('gw')">
+                                            <span class="text-[9px] text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded mr-2 mt-0.5 font-bold border border-gray-200 flex-shrink-0">告知</span>
+                                            <span class="text-gray-700 leading-tight">GW期間中の営業時間について</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7. 会員情報確認画面 -->
+                    <div id="view_member_info" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_member_card')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">ご登録情報</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="p-5 flex-1 overflow-y-auto no-scrollbar">
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200 divide-y divide-gray-100">
+                                <div class="p-4">
+                                    <div class="text-[10px] text-gray-400 mb-1">氏名</div>
+                                    <div class="text-sm text-gray-800 font-bold">LINE 太郎</div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="text-[10px] text-gray-400 mb-1">メールアドレス</div>
+                                    <div class="text-sm text-gray-800">taro.line@example.com</div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="text-[10px] text-gray-400 mb-1">電話番号</div>
+                                    <div class="text-sm text-gray-800">09012345678</div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="text-[10px] text-gray-400 mb-1">生年月日</div>
+                                    <div class="text-sm text-gray-800">1990年1月1日</div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="text-[10px] text-gray-400 mb-1">性別</div>
+                                    <div class="text-sm text-gray-800">男性</div>
+                                </div>
+                            </div>
+                            <button class="w-full mt-6 bg-white border border-gray-300 text-gray-600 font-bold py-3 rounded-lg text-sm shadow-sm hover:bg-gray-50">
+                                登録情報を変更する
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 8. ポイント履歴画面 -->
+                    <div id="view_point_history" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_member_card')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">ポイント履歴</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="p-0 flex-1 overflow-y-auto no-scrollbar">
+                            <div class="bg-white p-4 border-b border-gray-200 text-center shadow-sm relative z-10">
+                                <div class="text-xs text-gray-500 mb-1">現在の保有ポイント</div>
+                                <div class="text-2xl font-bold text-[#E67E22] font-mono mb-1">1,250 <span class="text-xs text-gray-600 font-sans">pt</span></div>
+                                <div class="text-[10px] text-gray-400 current-time-display"></div>
+                            </div>
+                            <ul class="divide-y divide-gray-100 bg-white">
+                                <li class="p-4 flex justify-between items-center">
+                                    <div>
+                                        <div class="text-[10px] text-gray-400 mb-1">2026/04/28 10:00</div>
+                                        <div class="text-xs font-bold text-gray-700">お買い物付与</div>
+                                    </div>
+                                    <div class="text-sm font-bold text-green-600">+ 50 pt</div>
+                                </li>
+                                <li class="p-4 flex justify-between items-center">
+                                    <div>
+                                        <div class="text-[10px] text-gray-400 mb-1">2026/04/20 14:30</div>
+                                        <div class="text-xs font-bold text-gray-700">お買い物付与 (キャンペーン)</div>
+                                    </div>
+                                    <div class="text-sm font-bold text-green-600">+ 200 pt</div>
+                                </li>
+                                <li class="p-4 flex justify-between items-center">
+                                    <div>
+                                        <div class="text-[10px] text-gray-400 mb-1">2026/04/10 18:15</div>
+                                        <div class="text-xs font-bold text-gray-700">ポイント利用</div>
+                                    </div>
+                                    <div class="text-sm font-bold text-red-500">- 500 pt</div>
+                                </li>
+                                <li class="p-4 flex justify-between items-center">
+                                    <div>
+                                        <div class="text-[10px] text-gray-400 mb-1">2026/03/15 09:40</div>
+                                        <div class="text-xs font-bold text-gray-700">お買い物付与</div>
+                                    </div>
+                                    <div class="text-sm font-bold text-green-600">+ 30 pt</div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 9. クーポン一覧画面 -->
+                    <div id="view_coupon_list" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_member_card')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">マイクーポン</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="p-4 flex-1 overflow-y-auto space-y-4 no-scrollbar bg-gray-50">
+                            <!-- クーポン 1 -->
+                            <div id="coupon-1" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                                <div class="bg-pink-500 p-3 text-white text-center relative overflow-hidden">
+                                    <i class="fa-solid fa-gift absolute -right-2 -bottom-2 text-5xl opacity-20"></i>
+                                    <h3 class="font-bold text-sm">🎂 お誕生日月 10%OFFクーポン</h3>
+                                </div>
+                                <div class="p-4 flex flex-col items-center">
+                                    <p class="text-xs text-gray-600 mb-4 text-center">
+                                        お誕生日おめでとうございます！<br>お会計時にご提示で全品10%OFF
+                                    </p>
+                                    <div class="text-[10px] text-red-500 mb-3 bg-red-50 px-2 py-1 rounded">有効期限: 2026年5月31日まで</div>
+                                    <button onclick="useCoupon('coupon-1')" class="w-full bg-pink-500 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm hover:bg-pink-600 transition-colors">
+                                        このクーポンを使う
+                                    </button>
+                                </div>
+                                <div class="absolute inset-0 bg-white/70 backdrop-blur-[1px] hidden flex-col items-center justify-center z-10" id="coupon-1-overlay">
+                                    <div class="text-red-500 border-4 border-red-500 font-bold text-2xl py-2 px-6 rounded-lg rotate-12 used-stamp">使用済</div>
+                                </div>
+                            </div>
+
+                            <!-- クーポン 2 -->
+                            <div id="coupon-2" class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden relative">
+                                <div class="bg-blue-500 p-3 text-white text-center relative overflow-hidden">
+                                    <i class="fa-solid fa-mug-hot absolute -right-2 -bottom-2 text-5xl opacity-20"></i>
+                                    <h3 class="font-bold text-sm">☕ ドリンク1杯無料クーポン</h3>
+                                </div>
+                                <div class="p-4 flex flex-col items-center">
+                                    <p class="text-xs text-gray-600 mb-4 text-center">
+                                        ご来店アンケート回答特典<br>お好きなドリンクを1杯サービス
+                                    </p>
+                                    <div class="text-[10px] text-gray-500 mb-3">有効期限: 2026年6月30日まで</div>
+                                    <button onclick="useCoupon('coupon-2')" class="w-full bg-blue-500 text-white font-bold py-2.5 rounded-lg text-sm shadow-sm hover:bg-blue-600 transition-colors">
+                                        このクーポンを使う
+                                    </button>
+                                </div>
+                                <div class="absolute inset-0 bg-white/70 backdrop-blur-[1px] hidden flex-col items-center justify-center z-10" id="coupon-2-overlay">
+                                    <div class="text-red-500 border-4 border-red-500 font-bold text-2xl py-2 px-6 rounded-lg rotate-12 used-stamp">使用済</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 10. 回数券一覧画面 -->
+                    <div id="view_ticket_list" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_member_card')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">デジタル回数券</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="p-4 flex-1 overflow-y-auto space-y-4 no-scrollbar bg-slate-50">
+                            <div class="bg-white rounded-lg shadow-md border-l-8 border-teal-500 overflow-hidden flex relative">
+                                <div class="flex-1 p-4">
+                                    <div class="text-[10px] text-teal-600 font-bold mb-1">リラクゼーション</div>
+                                    <h3 class="font-bold text-sm text-gray-800 mb-2">マッサージ 10分延長券</h3>
+                                    <div class="text-xs text-gray-500">有効期限: なし</div>
+                                </div>
+                                <div class="w-24 bg-teal-50 flex flex-col items-center justify-center border-l border-dashed border-gray-300">
+                                    <span class="text-[10px] text-gray-500 font-bold">残り</span>
+                                    <span class="text-3xl font-bold text-teal-600 font-mono" id="ticket-count">3<span class="text-xs ml-1 font-sans text-gray-500">回</span></span>
+                                </div>
+                            </div>
+
+                            <button onclick="useTicket()" class="w-full bg-teal-500 text-white font-bold py-4 rounded-lg text-sm shadow-md hover:bg-teal-600 transition-colors flex items-center justify-center">
+                                <i class="fa-solid fa-ticket mr-2"></i> 回数券を1回分使う
+                            </button>
+
+                            <div class="bg-white rounded-lg p-4 shadow-sm border border-gray-200 mt-6">
+                                <h4 class="text-xs font-bold text-gray-700 border-b pb-2 mb-2">利用履歴</h4>
+                                <ul class="divide-y divide-gray-100 text-[11px] text-gray-600" id="ticket-history">
+                                    <li class="py-2 flex justify-between"><span>2026/03/10 15:30</span><span class="font-bold text-red-500">- 1回消費</span></li>
+                                    <li class="py-2 flex justify-between"><span>2026/02/05 18:00</span><span class="font-bold text-red-500">- 1回消費</span></li>
+                                    <li class="py-2 flex justify-between"><span>2026/01/15 12:00</span><span class="font-bold text-green-600">+ 5回分購入</span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 11. サブメニュー用ダミーページ -->
+                    <div id="view_sub_page" class="screen-view hidden h-full bg-white flex flex-col">
+                        <div class="bg-slate-800 text-white p-3 flex items-center shadow-md pt-8">
+                            <i onclick="switchScreen('view_line_talk')" class="fa-solid fa-chevron-left w-6 h-6 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-sm" id="sub-page-title">タイトル</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                            <i class="fa-solid fa-person-digging text-5xl text-gray-300 mb-4"></i>
+                            <h3 class="font-bold text-gray-700 mb-2" id="sub-page-heading">準備中</h3>
+                            <p class="text-xs text-gray-500 leading-relaxed">
+                                この画面は「<span id="sub-page-name"></span>」のダミーページです。<br>
+                                実際には予約システムや外部Webサイト（Instagram等）へ遷移します。
+                            </p>
+                            <button onclick="switchScreen('view_line_talk')" class="mt-6 border border-gray-300 px-6 py-2 rounded-full text-xs font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+                                トークに戻る
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 12. お知らせ詳細画面 -->
+                    <div id="view_notice_detail" class="screen-view hidden h-full bg-[#f8f9fa] flex flex-col">
+                        <div class="bg-white p-3 flex items-center shadow-sm pt-8">
+                            <i onclick="switchScreen('view_member_card')" class="fa-solid fa-chevron-left w-6 h-6 text-gray-500 cursor-pointer flex items-center justify-center"></i>
+                            <div class="flex-1 text-center font-bold text-gray-700 text-sm">お知らせ</div>
+                            <div class="w-6 h-6"></div>
+                        </div>
+                        <div class="p-5 flex-1 overflow-y-auto no-scrollbar bg-white">
+                            <div class="mb-4 flex items-center">
+                                <span id="notice-detail-badge" class="text-[10px] px-1.5 py-0.5 rounded font-bold mr-2"></span>
+                                <span id="notice-detail-date" class="text-[11px] text-gray-500"></span>
+                            </div>
+                            <h2 id="notice-detail-title" class="text-base font-bold text-gray-800 mb-4 leading-relaxed border-b pb-3"></h2>
+                            <div id="notice-detail-content" class="text-xs text-gray-600 leading-relaxed space-y-3">
+                                <!-- 内容がここに挿入されます -->
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- 状態表示ラベル -->
+            <div class="mt-8 px-6 py-3 bg-white rounded-full shadow-md border border-gray-200 flex items-center space-x-4">
+                <div class="flex items-center">
+                    <span class="w-2.5 h-2.5 rounded-full mr-2 bg-blue-500"></span>
+                    <span class="text-xs font-bold text-gray-600">画面: <span id="status-screen">LINEトーク</span></span>
+                </div>
+                <div class="h-3 w-px bg-gray-300"></div>
+                <div class="flex items-center">
+                    <span id="status-auth-dot" class="w-2.5 h-2.5 rounded-full mr-2 bg-gray-400"></span>
+                    <span class="text-xs font-bold text-gray-600">状態: <span id="status-auth-text">未連携</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
+             C. 大画面 スライド表示エリア (メリット図解)
+             ========================================== -->
+        <div id="slide-container" class="absolute inset-0 z-50 hidden bg-slate-100/95 backdrop-blur-sm flex-col items-center justify-center p-4 lg:p-8">
+            
+            <button onclick="closeSlideMode()" class="absolute top-6 right-6 lg:top-8 lg:right-8 bg-white text-gray-600 hover:text-gray-900 border border-gray-300 px-4 py-2 rounded-full font-bold text-sm shadow-sm transition-all hover:bg-gray-50 z-50 flex items-center">
+                <i class="fa-solid fa-xmark mr-2"></i> 閉じる
+            </button>
+
+            <!-- スライド外枠 -->
+            <div class="w-full max-w-5xl bg-white rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.15)] overflow-hidden flex flex-col h-[85vh] max-h-[800px] border border-gray-200 relative">
+                
+                <!-- ヘッダー -->
+                <div class="bg-slate-800 text-white p-5 lg:p-6 flex items-center justify-between z-10 relative">
+                    <h2 class="text-xl lg:text-2xl font-bold tracking-wider flex items-center">
+                        <i class="fa-solid fa-chart-line text-rose-400 mr-3"></i> システム導入メリット
+                    </h2>
+                    <div class="text-slate-300 text-sm font-medium">ClubNets × LINE Integration</div>
+                </div>
+
+                <!-- スライドコンテンツエリア -->
+                <div class="flex-1 relative overflow-hidden bg-slate-50">
+                    
+                    <!-- Slide 0: 全体像 -->
+                    <div id="slide-0" class="benefit-slide absolute inset-0 transition-all duration-500 opacity-100 transform translate-x-0 p-6 lg:p-10 flex flex-col justify-center">
+                        <div class="text-center mb-10">
+                            <h3 class="text-3xl font-bold text-gray-800 mb-4">基幹システム×LINE連携で実現する3つの価値</h3>
+                            <p class="text-gray-500 text-sm">LINEの強みを活かし、集客・コスト削減・顧客体験の向上を同時に実現します。</p>
+                        </div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Card 1 -->
+                            <div onclick="openSlideMode(1)" class="bg-white rounded-xl p-6 shadow-md border-t-4 border-blue-500 hover:-translate-y-2 transition-transform cursor-pointer group">
+                                <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-laptop-house"></i>
+                                </div>
+                                <h4 class="font-bold text-gray-800 text-lg mb-2">1. HP連携による会員増</h4>
+                                <p class="text-gray-600 text-xs leading-relaxed">WebサイトにLINEログインを設置し、会員登録のハードルを劇的に低下。新規顧客獲得を加速させます。</p>
+                            </div>
+                            <!-- Card 2 -->
+                            <div onclick="openSlideMode(2)" class="bg-white rounded-xl p-6 shadow-md border-t-4 border-rose-500 hover:-translate-y-2 transition-transform cursor-pointer group">
+                                <div class="w-14 h-14 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-money-bill-trend-up"></i>
+                                </div>
+                                <h4 class="font-bold text-gray-800 text-lg mb-2">2. 販促コストの大幅削減</h4>
+                                <p class="text-gray-600 text-xs leading-relaxed">紙のDMやハガキをLINE配信へ切り替えることで、莫大な印刷・郵送コストを削減し利益率を改善します。</p>
+                            </div>
+                            <!-- Card 3 -->
+                            <div onclick="openSlideMode(3)" class="bg-white rounded-xl p-6 shadow-md border-t-4 border-emerald-500 hover:-translate-y-2 transition-transform cursor-pointer group">
+                                <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition-transform">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </div>
+                                <h4 class="font-bold text-gray-800 text-lg mb-2">3. 高度な集客支援</h4>
+                                <p class="text-gray-600 text-xs leading-relaxed">基幹システムの顧客データを活用し、来店履歴や属性に応じた「狙い撃ち」のセグメント配信を実現します。</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slide 1: HP連携 -->
+                    <div id="slide-1" class="benefit-slide absolute inset-0 transition-all duration-500 opacity-0 translate-x-full p-6 lg:p-10 flex flex-col pointer-events-none">
+                        <div class="mb-8">
+                            <span class="bg-blue-100 text-blue-600 px-3 py-1 rounded-full text-xs font-bold mb-3 inline-block">メリット 1</span>
+                            <h3 class="text-3xl font-bold text-gray-800 mb-2">HPとLINEの連携で、離脱を防ぐ</h3>
+                            <p class="text-gray-500 text-sm">面倒なフォーム入力を省き、1タップで会員登録を完了させます。</p>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center">
+                            <!-- Diagram -->
+                            <div class="flex items-center w-full max-w-4xl justify-between px-8">
+                                <div class="w-64 bg-white rounded-xl shadow-lg border border-gray-200 p-4 text-center">
+                                    <div class="h-32 bg-gray-100 rounded mb-4 flex items-center justify-center text-gray-400 border border-dashed border-gray-300">
+                                        <i class="fa-solid fa-globe text-4xl mb-2 block w-full"></i>
+                                        <span class="text-xs">企業Webサイト</span>
+                                    </div>
+                                    <button class="w-full bg-[#06C755] text-white text-xs font-bold py-3 rounded flex justify-center items-center pointer-events-none">
+                                        <i class="fa-brands fa-line text-base mr-1.5"></i> LINEでログイン
+                                    </button>
+                                </div>
+                                
+                                <div class="flex flex-col items-center px-4">
+                                    <div class="bg-blue-50 text-blue-600 font-bold text-xs px-4 py-2 rounded-full mb-2 shadow-sm border border-blue-100">
+                                        ID・パスワード入力不要
+                                    </div>
+                                    <i class="fa-solid fa-arrow-right-long text-4xl text-blue-400"></i>
+                                    <div class="bg-blue-50 text-blue-600 font-bold text-xs px-4 py-2 rounded-full mt-2 shadow-sm border border-blue-100">
+                                        登録情報自動入力
+                                    </div>
+                                </div>
+
+                                <div class="w-56 h-80 bg-slate-800 rounded-3xl shadow-xl border-4 border-slate-700 p-2 flex flex-col relative overflow-hidden">
+                                    <div class="w-8 h-1 bg-slate-600 rounded-full mx-auto mt-1 mb-2"></div>
+                                    <div class="flex-1 bg-white rounded-xl overflow-hidden p-3 flex flex-col">
+                                        <div class="text-[10px] font-bold text-center border-b pb-2 mb-2">新規会員登録</div>
+                                        <div class="bg-green-50 text-green-700 text-[8px] p-2 rounded mb-2 border border-green-200">
+                                            <i class="fa-solid fa-check"></i> LINEから情報を取得しました
+                                        </div>
+                                        <div class="space-y-2 flex-1">
+                                            <div class="h-6 bg-blue-50 border border-blue-100 rounded w-full flex items-center px-2 text-[9px] text-gray-700 font-bold">LINE 太郎</div>
+                                            <div class="h-6 bg-blue-50 border border-blue-100 rounded w-full flex items-center px-2 text-[9px] text-gray-700 font-bold">taro@example.com</div>
+                                            <div class="h-6 bg-gray-100 border border-gray-200 rounded w-full flex items-center px-2 text-[8px] text-gray-400">生年月日を入力...</div>
+                                        </div>
+                                        <div class="h-8 bg-[#E67E22] rounded w-full mt-auto flex items-center justify-center text-white text-[10px] font-bold">登録完了</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Slide 2: コスト削減 -->
+                    <div id="slide-2" class="benefit-slide absolute inset-0 transition-all duration-500 opacity-0 translate-x-full p-6 lg:p-10 flex flex-col pointer-events-none">
+                        <div class="mb-8">
+                            <span class="bg-rose-100 text-rose-600 px-3 py-1 rounded-full text-xs font-bold mb-3 inline-block">メリット 2</span>
+                            <h3 class="text-3xl font-bold text-gray-800 mb-2">DM送付からLINEへの移行でコスト削減</h3>
+                            <p class="text-gray-500 text-sm">郵送費や印刷代などの変動費を抑え、ROI（投資対効果）を最大化します。</p>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center w-full max-w-4xl mx-auto">
+                            
+                            <div class="grid grid-cols-2 gap-12 w-full">
+                                <!-- 従来 -->
+                                <div class="bg-white rounded-xl shadow-md border border-gray-200 p-6 flex flex-col items-center relative overflow-hidden">
+                                    <div class="absolute top-0 w-full bg-gray-500 text-white text-center text-xs font-bold py-1">従来の販促 (ハガキ・DM)</div>
+                                    <i class="fa-solid fa-envelope-open-text text-5xl text-gray-400 mt-8 mb-6"></i>
+                                    <div class="w-full space-y-3">
+                                        <div class="flex justify-between items-center bg-gray-50 p-2 rounded border border-gray-100">
+                                            <span class="text-xs text-gray-600">印刷代 (1通)</span>
+                                            <span class="text-sm font-bold text-gray-800">約 10 円</span>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-gray-50 p-2 rounded border border-gray-100">
+                                            <span class="text-xs text-gray-600">郵送費 (1通)</span>
+                                            <span class="text-sm font-bold text-gray-800">約 63 円</span>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-rose-50 p-3 rounded border border-rose-200 mt-2">
+                                            <span class="text-xs font-bold text-rose-700">1万人に送付した場合</span>
+                                            <span class="text-lg font-bold text-rose-700">約 730,000 円</span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 text-[10px] text-gray-400 text-center">※タイムラグ発生・効果測定が困難</div>
+                                </div>
+
+                                <!-- LINE連携 -->
+                                <div class="bg-white rounded-xl shadow-lg border-2 border-[#06C755] p-6 flex flex-col items-center relative overflow-hidden transform scale-105">
+                                    <div class="absolute top-0 w-full bg-[#06C755] text-white text-center text-xs font-bold py-1">LINE連携システム</div>
+                                    <i class="fa-brands fa-line text-6xl text-[#06C755] mt-6 mb-5"></i>
+                                    <div class="w-full space-y-3">
+                                        <div class="flex justify-between items-center bg-gray-50 p-2 rounded border border-gray-100">
+                                            <span class="text-xs text-gray-600">システム月額</span>
+                                            <span class="text-sm font-bold text-gray-800">固定費</span>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-gray-50 p-2 rounded border border-gray-100">
+                                            <span class="text-xs text-gray-600">配信料 (1通)</span>
+                                            <span class="text-sm font-bold text-gray-800">〜 約 3 円</span>
+                                        </div>
+                                        <div class="flex justify-between items-center bg-green-50 p-3 rounded border border-green-300 mt-2">
+                                            <span class="text-xs font-bold text-green-700">1万人に送付した場合</span>
+                                            <span class="text-xl font-bold text-green-700 flex items-center">
+                                                <i class="fa-solid fa-arrow-down mr-2 text-base"></i>圧倒的低コスト
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 text-[10px] text-green-600 font-bold text-center">※即時配信可能・開封率やクリック率を可視化</div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Slide 3: 集客支援 -->
+                    <div id="slide-3" class="benefit-slide absolute inset-0 transition-all duration-500 opacity-0 translate-x-full p-6 lg:p-10 flex flex-col pointer-events-none">
+                        <div class="mb-8">
+                            <span class="bg-emerald-100 text-emerald-600 px-3 py-1 rounded-full text-xs font-bold mb-3 inline-block">メリット 3</span>
+                            <h3 class="text-3xl font-bold text-gray-800 mb-2">顧客データに基づく戦略的「集客支援」</h3>
+                            <p class="text-gray-500 text-sm">システムに蓄積されたデータを活用し、ピンポイントで刺さるメッセージを自動配信。</p>
+                        </div>
+                        <div class="flex-1 flex items-center justify-center">
+                            
+                            <!-- Diagram -->
+                            <div class="flex items-center w-full max-w-4xl justify-between">
+                                
+                                <!-- 基幹システム -->
+                                <div class="w-64 bg-slate-800 text-white rounded-xl shadow-lg p-5 flex flex-col items-center border-4 border-slate-700 relative z-10">
+                                    <div class="absolute -top-4 bg-blue-500 text-[10px] font-bold px-3 py-1 rounded-full">顧客情報一元管理</div>
+                                    <i class="fa-solid fa-server text-5xl mb-4 text-blue-400 mt-2"></i>
+                                    <h4 class="font-bold text-sm mb-4">基幹システム (データベース)</h4>
+                                    <div class="w-full space-y-2">
+                                        <div class="bg-slate-700 rounded p-2 text-xs flex justify-between"><i class="fa-solid fa-cake-candles text-pink-400"></i> 生年月日</div>
+                                        <div class="bg-slate-700 rounded p-2 text-xs flex justify-between"><i class="fa-solid fa-calendar-check text-emerald-400"></i> 最終来店日</div>
+                                        <div class="bg-slate-700 rounded p-2 text-xs flex justify-between"><i class="fa-solid fa-ticket text-yellow-400"></i> 回数券残数</div>
+                                    </div>
+                                </div>
+
+                                <!-- 矢印とフィルター -->
+                                <div class="flex flex-col items-center justify-center px-4 relative">
+                                    <div class="w-32 h-1 bg-gradient-to-r from-slate-400 to-emerald-400 mb-1 rounded-full"></div>
+                                    <i class="fa-solid fa-filter text-2xl text-emerald-500 bg-white p-2 rounded-full shadow border border-emerald-100 absolute"></i>
+                                    <div class="w-32 h-1 bg-transparent"></div>
+                                </div>
+
+                                <!-- セグメント配信 -->
+                                <div class="flex flex-col space-y-4 w-72">
+                                    <div class="bg-white rounded-xl shadow p-3 border-l-4 border-pink-500 flex items-center hover:-translate-y-1 transition-transform">
+                                        <div class="w-10 h-10 bg-pink-100 text-pink-500 rounded-full flex items-center justify-center mr-3 flex-shrink-0"><i class="fa-solid fa-gift"></i></div>
+                                        <div>
+                                            <div class="text-[10px] text-gray-500 font-bold">今月お誕生日の会員へ</div>
+                                            <div class="text-xs font-bold text-gray-800">お誕生日クーポン配信</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white rounded-xl shadow p-3 border-l-4 border-blue-500 flex items-center hover:-translate-y-1 transition-transform">
+                                        <div class="w-10 h-10 bg-blue-100 text-blue-500 rounded-full flex items-center justify-center mr-3 flex-shrink-0"><i class="fa-solid fa-user-clock"></i></div>
+                                        <div>
+                                            <div class="text-[10px] text-gray-500 font-bold">半年以上来店がない会員へ</div>
+                                            <div class="text-xs font-bold text-gray-800">特別オファー配信</div>
+                                        </div>
+                                    </div>
+                                    <div class="bg-white rounded-xl shadow p-3 border-l-4 border-yellow-500 flex items-center hover:-translate-y-1 transition-transform">
+                                        <div class="w-10 h-10 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mr-3 flex-shrink-0"><i class="fa-solid fa-crown"></i></div>
+                                        <div>
+                                            <div class="text-[10px] text-gray-500 font-bold">年間来店回数10回以上の会員へ</div>
+                                            <div class="text-xs font-bold text-gray-800">シークレットセール招待</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- フッター (ページネーション) -->
+                <div class="bg-white border-t border-gray-200 p-4 flex justify-between items-center z-10">
+                    <button onclick="prevSlide()" id="btn-prev" class="px-5 py-2 bg-gray-100 text-gray-600 rounded font-bold text-sm hover:bg-gray-200 transition-colors opacity-50 cursor-not-allowed">
+                        <i class="fa-solid fa-chevron-left mr-1"></i> 前へ
+                    </button>
+                    
+                    <div class="flex space-x-2" id="slide-dots">
+                        <div class="w-2.5 h-2.5 rounded-full bg-slate-800 transition-colors" id="dot-0"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-gray-300 transition-colors" id="dot-1"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-gray-300 transition-colors" id="dot-2"></div>
+                        <div class="w-2.5 h-2.5 rounded-full bg-gray-300 transition-colors" id="dot-3"></div>
+                    </div>
+
+                    <button onclick="nextSlide()" id="btn-next" class="px-5 py-2 bg-slate-800 text-white rounded font-bold text-sm hover:bg-slate-700 transition-colors shadow-sm">
+                        次へ <i class="fa-solid fa-chevron-right ml-1"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- カスタムモーダル (alert/confirm の代用) -->
+<div id="custom-modal" class="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-xl p-6 w-80 max-w-[90%] shadow-xl transform scale-95 transition-transform duration-300" id="custom-modal-content">
+        <p id="custom-modal-text" class="text-gray-800 text-sm mb-6 whitespace-pre-wrap text-center leading-relaxed"></p>
+        <div class="flex space-x-3" id="custom-modal-buttons">
+            <!-- ボタンがJSから注入されます -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 状態管理 ---
+    let state = {
+        currentScreen: '',
+        isAuthenticated: false,
+        messages: [],
+        ticketCount: 3,
+        currentSlide: 0,
+        maxSlide: 3
+    };
+
+    // --- DOM要素 ---
+    const screens = document.querySelectorAll('.screen-view');
+    const chatContainer = document.getElementById('chat-messages');
+    
+    // --- 初期化 ---
+    function init() {
+        updateDate();
+        scenarioQrTouch(); // 初期表示はスマホのタッチ画面
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+    function updateDate() {
+        const now = new Date();
+        const str = `※${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} 現在`;
+        const timeDisplays = document.querySelectorAll('.current-time-display');
+        timeDisplays.forEach(el => el.innerText = str);
+    }
+
+    // ==========================================
+    // 大画面スライド制御
+    // ==========================================
+    function openSlideMode(index) {
+        // スマホ枠を非表示にしてスライドコンテナを表示
+        document.getElementById('phone-container').classList.add('hidden');
+        document.getElementById('intro-scene').classList.add('hidden');
+        
+        const slideContainer = document.getElementById('slide-container');
+        slideContainer.classList.remove('hidden');
+        slideContainer.classList.add('flex');
+
+        goToSlide(index);
+    }
+
+    function closeSlideMode() {
+        document.getElementById('slide-container').classList.add('hidden');
+        document.getElementById('slide-container').classList.remove('flex');
+        
+        // スマホモード復元 (現在選択されているフロー画面を表示)
+        document.getElementById('phone-container').classList.remove('hidden');
+        if (state.currentScreen === 'intro') {
+            document.getElementById('intro-scene').classList.remove('hidden');
+        }
+    }
+
+    function goToSlide(index) {
+        if (index < 0 || index > state.maxSlide) return;
+        
+        const currentEl = document.getElementById(`slide-${state.currentSlide}`);
+        const nextEl = document.getElementById(`slide-${index}`);
+
+        // アニメーション方向の設定
+        if (index > state.currentSlide) {
+            // 左へスライドアウト、右からスライドイン
+            currentEl.classList.remove('translate-x-0', 'opacity-100');
+            currentEl.classList.add('-translate-x-full', 'opacity-0', 'pointer-events-none');
+            
+            nextEl.classList.remove('translate-x-full', '-translate-x-full', 'opacity-0', 'pointer-events-none');
+            nextEl.classList.add('translate-x-0', 'opacity-100');
+        } else if (index < state.currentSlide) {
+            // 右へスライドアウト、左からスライドイン
+            currentEl.classList.remove('translate-x-0', 'opacity-100');
+            currentEl.classList.add('translate-x-full', 'opacity-0', 'pointer-events-none');
+            
+            nextEl.classList.remove('translate-x-full', '-translate-x-full', 'opacity-0', 'pointer-events-none');
+            nextEl.classList.add('translate-x-0', 'opacity-100');
+        } else {
+            // 初期表示
+            nextEl.classList.remove('translate-x-full', '-translate-x-full', 'opacity-0', 'pointer-events-none');
+            nextEl.classList.add('translate-x-0', 'opacity-100');
+        }
+
+        // ドットの更新
+        for(let i=0; i<=state.maxSlide; i++) {
+            const dot = document.getElementById(`dot-${i}`);
+            if(i === index) {
+                dot.classList.replace('bg-gray-300', 'bg-slate-800');
+            } else {
+                dot.classList.replace('bg-slate-800', 'bg-gray-300');
+            }
+        }
+
+        state.currentSlide = index;
+        updateSlideButtons();
+    }
+
+    function nextSlide() { goToSlide(state.currentSlide + 1); }
+    function prevSlide() { goToSlide(state.currentSlide - 1); }
+
+    function updateSlideButtons() {
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+
+        if (state.currentSlide === 0) {
+            btnPrev.classList.add('opacity-50', 'cursor-not-allowed');
+            btnPrev.classList.remove('hover:bg-gray-200');
+        } else {
+            btnPrev.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnPrev.classList.add('hover:bg-gray-200');
+        }
+
+        if (state.currentSlide === state.maxSlide) {
+            btnNext.classList.add('opacity-50', 'cursor-not-allowed');
+            btnNext.classList.remove('hover:bg-slate-700');
+        } else {
+            btnNext.classList.remove('opacity-50', 'cursor-not-allowed');
+            btnNext.classList.add('hover:bg-slate-700');
+        }
+    }
+
+
+    // ==========================================
+    // スマホモックアップ制御
+    // ==========================================
+    
+    // --- イントロシーン ---
+    function showIntroScene() {
+        closeSlideMode();
+        const intro = document.getElementById('intro-scene');
+        const phone = document.getElementById('phone-container');
+        
+        intro.classList.remove('opacity-0', 'pointer-events-none', 'hidden');
+        intro.classList.add('opacity-100');
+        
+        phone.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+        phone.classList.remove('scale-100', 'opacity-100');
+        
+        state.currentScreen = 'intro';
+        renderStatus();
+    }
+
+    function hideIntroScene() {
+        const intro = document.getElementById('intro-scene');
+        const phone = document.getElementById('phone-container');
+        
+        intro.classList.remove('opacity-100');
+        intro.classList.add('opacity-0', 'pointer-events-none');
+        
+        phone.classList.remove('opacity-0', 'pointer-events-none', 'scale-95', 'hidden');
+        phone.classList.add('opacity-100', 'scale-100');
+    }
+
+    function switchScreen(screenId) {
+        state.currentScreen = screenId;
+        
+        screens.forEach(s => {
+            s.classList.add('hidden');
+            s.classList.remove('fade-enter-active', 'fade-enter');
+        });
+        
+        const target = document.getElementById(screenId);
+        if(target) {
+            target.classList.remove('hidden');
+            target.classList.add('screen-transition', 'fade-enter');
+            void target.offsetWidth;
+            target.classList.add('fade-enter-active');
+        }
+
+        if(screenId === 'view_line_talk') setTimeout(scrollToBottom, 50);
+        renderStatus();
+    }
+
+    function jumpTo(screenId, isAuth) {
+        closeSlideMode(); // スライドが開いていれば閉じる
+        state.isAuthenticated = isAuth;
+        
+        if (isAuth) {
+            state.messages = [{ sender: 'bot', text: 'いつもご利用ありがとうございます！', time: getCurrentTime() }];
+        } else {
+            state.messages = [{ sender: 'bot', text: '友だち追加ありがとうございます！\nまずは下のメニューから「会員証 / マイページ」をタップし、会員連携を行ってください。', time: getCurrentTime() }];
+        }
+        renderChat();
+
+        if (screenId === 'view_qr_touch') {
+            showIntroScene();
+        } else {
+            hideIntroScene();
+            switchScreen(screenId);
+        }
+    }
+
+    // --- 各種ボタンアクション ---
+    function performIntroTouch() {
+        hideIntroScene();
+        switchScreen('view_add_friend');
+    }
+
+    function handleAddFriend() {
+        state.isAuthenticated = false;
+        state.messages = [
+            { sender: 'bot', text: '友だち追加ありがとうございます！\nまずは下のメニューから「会員証 / マイページ」をタップし、会員連携を行ってください。', time: getCurrentTime() }
+        ];
+        renderChat();
+        switchScreen('view_line_talk');
+    }
+
+    function handleRichMenuCard() {
+        if (state.isAuthenticated) {
+            switchScreen('view_member_card'); 
+        } else {
+            switchScreen('view_line_auth'); 
+        }
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        state.isAuthenticated = true;
+        switchScreen('view_member_card');
+    }
+
+    function handleRegister(e) {
+        e.preventDefault();
+        state.isAuthenticated = true;
+        switchScreen('view_member_card');
+    }
+
+    function openSubPage(title) {
+        document.getElementById('sub-page-title').innerText = title;
+        document.getElementById('sub-page-heading').innerText = title;
+        document.getElementById('sub-page-name').innerText = title;
+        switchScreen('view_sub_page');
+    }
+
+    // --- クーポン・チケットなど ---
+    const noticeData = {
+        'rank': {
+            title: '会員ランク制度がスタートしました！',
+            date: '2026/04/28',
+            type: 'NEW',
+            typeClass: 'text-blue-500 bg-blue-50 border border-blue-100',
+            content: 'いつもクラブネッツ恵比寿店をご利用いただきありがとうございます。<br><br>この度、新しい「会員ランク制度」がスタートいたしました。<br>年間のご利用金額やご来店回数に応じてランクがアップし、還元ポイント率の増加などお得な特典をご用意しております。'
+        },
+        'gw': {
+            title: 'GW期間中の営業時間について',
+            date: '2026/04/20',
+            type: '告知',
+            typeClass: 'text-gray-500 bg-gray-100 border border-gray-200',
+            content: '平素より当店をご利用いただき、誠にありがとうございます。<br><br>GW期間中の営業時間は以下の通りとなります。<br><span class="font-bold">・5月1日〜5日</span> 10:00〜20:00<br><span class="font-bold">・5月6日</span> 10:00〜18:00'
+        }
+    };
+
+    function openNotice(id) {
+        const data = noticeData[id];
+        if(data) {
+            const badge = document.getElementById('notice-detail-badge');
+            badge.innerText = data.type;
+            badge.className = `text-[10px] px-1.5 py-0.5 rounded font-bold mr-2 ${data.typeClass}`;
+            document.getElementById('notice-detail-date').innerText = data.date;
+            document.getElementById('notice-detail-title').innerText = data.title;
+            document.getElementById('notice-detail-content').innerHTML = data.content;
+            switchScreen('view_notice_detail');
+        }
+    }
+
+    function useCoupon(couponId) {
+        showModal('店員にこの画面を提示してください。\n「使用する」を押すとクーポンを使用済みにします。', [
+            { text: 'キャンセル', className: 'flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-bold text-sm transition-colors hover:bg-gray-300' },
+            { 
+                text: '使用する', 
+                className: 'flex-1 bg-pink-500 text-white py-3 rounded-lg font-bold text-sm transition-colors hover:bg-pink-600', 
+                onClick: () => {
+                    const overlay = document.getElementById(`${couponId}-overlay`);
+                    if(overlay) {
+                        overlay.classList.remove('hidden');
+                        overlay.classList.add('flex');
+                    }
+                }
+            }
+        ]);
+    }
+
+    function useTicket() {
+        if(state.ticketCount <= 0) {
+            showModal('回数券がありません。', [{ text: 'OK' }]);
+            return;
+        }
+        showModal('回数券を1回分使用しますか？', [
+            { text: 'キャンセル', className: 'flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-bold text-sm transition-colors hover:bg-gray-300' },
+            { 
+                text: '使用する', 
+                className: 'flex-1 bg-teal-500 text-white py-3 rounded-lg font-bold text-sm transition-colors hover:bg-teal-600', 
+                onClick: () => {
+                    state.ticketCount--;
+                    const ticketBadgeEl = document.getElementById('ticket-badge-count');
+                    const ticketCountEl = document.getElementById('ticket-count');
+                    if(ticketBadgeEl) ticketBadgeEl.innerText = state.ticketCount;
+                    if(ticketCountEl) ticketCountEl.innerHTML = `${state.ticketCount}<span class="text-xs ml-1 font-sans text-gray-500">回</span>`;
+                    
+                    const history = document.getElementById('ticket-history');
+                    if(history) {
+                        const li = document.createElement('li');
+                        li.className = "py-2 flex justify-between bg-teal-50 px-2 -mx-2 rounded";
+                        li.innerHTML = `<span>${getCurrentDate()} ${getCurrentTime()}</span><span class="font-bold text-red-500">- 1回消費</span>`;
+                        history.insertBefore(li, history.firstChild);
+                    }
+                }
+            }
+        ]);
+    }
+
+    function getCurrentDate() {
+        const d = new Date();
+        return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    // --- チャットUI制御 ---
+    function renderChat() {
+        chatContainer.innerHTML = '';
+        state.messages.forEach(msg => {
+            const isUser = msg.sender === 'user';
+            const msgWrapper = document.createElement('div');
+            msgWrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} items-end mb-4`;
+            
+            let html = '';
+            if (!isUser) {
+                html += `<div class="w-8 h-8 rounded-full bg-white flex items-center justify-center mr-2 shadow-sm flex-shrink-0 overflow-hidden border border-gray-200"><span class="text-[9px] font-bold text-slate-700 leading-tight text-center">店舗</span></div>`;
+            }
+            html += `<div class="max-w-[75%] rounded-2xl p-3 shadow-sm whitespace-pre-wrap text-[13px] leading-relaxed ${isUser ? 'bg-[#85E249] text-black rounded-br-none' : 'bg-white text-black rounded-bl-none'}">${msg.text}</div>`;
+            if (isUser) {
+                html += `<div class="mr-1 flex flex-col justify-end"><span class="text-[10px] text-gray-200 mb-1 mr-1">${msg.time}</span></div>`;
+            } else {
+                html += `<div class="ml-1 flex flex-col justify-end"><span class="text-[10px] text-gray-200 mb-1 ml-1">${msg.time}</span></div>`;
+            }
+
+            msgWrapper.innerHTML = html;
+            if(isUser) {
+                msgWrapper.innerHTML = `<div class="mr-1 flex flex-col justify-end"><span class="text-[10px] text-gray-200 mb-1 mr-1">${msg.time}</span></div><div class="max-w-[75%] rounded-2xl p-3 shadow-sm whitespace-pre-wrap text-[13px] leading-relaxed bg-[#85E249] text-black rounded-br-none">${msg.text}</div>`;
+            }
+            chatContainer.appendChild(msgWrapper);
+        });
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function getCurrentTime() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    // --- シナリオ切り替え関数 ---
+    function scenarioQrTouch() { jumpTo('view_qr_touch', false); }
+    function scenarioReset() { jumpTo('view_line_talk', false); }
+    function scenarioAlreadyAuth() { jumpTo('view_member_card', true); }
+
+    function scenarioSegment1() {
+        jumpTo('view_line_talk', true);
+        state.messages.push({ sender: 'bot', text: '【半年以上ご来店のないお客様へ】\nお久しぶりです！\n今月使える特別クーポンをプレゼント🎁\nぜひまたお越しください！', time: getCurrentTime() });
+        renderChat();
+    }
+
+    function scenarioSegment2() {
+        jumpTo('view_line_talk', true);
+        state.messages.push({ sender: 'bot', text: '【🎂Happy Birthday🎂】\n今月はお誕生日月ですね！\nささやかですが、店舗で使える「10%OFFクーポン」をお送りします。\nご来店お待ちしております！', time: getCurrentTime() });
+        renderChat();
+    }
+
+    // --- サイドバー機能制御 ---
+    function toggleSidebar() {
+        const isSidebarOpen = !document.getElementById('sidebar-content').classList.contains('hidden');
+        const sidebar = document.getElementById('sidebar');
+        const content = document.getElementById('sidebar-content');
+        const collapsed = document.getElementById('sidebar-collapsed');
+
+        if (!isSidebarOpen) {
+            sidebar.classList.replace('w-16', 'w-80');
+            content.classList.remove('hidden');
+            collapsed.classList.add('hidden');
+        } else {
+            sidebar.classList.replace('w-80', 'w-16');
+            content.classList.add('hidden');
+            collapsed.classList.remove('hidden');
+        }
+    }
+
+    function toggleAccordion(id) {
+        const el = document.getElementById(id);
+        const icon = document.getElementById(id + '-icon');
+        if(el.classList.contains('hidden')) {
+            el.classList.remove('hidden');
+            icon.classList.replace('fa-chevron-down', 'fa-chevron-up');
+        } else {
+            el.classList.add('hidden');
+            icon.classList.replace('fa-chevron-up', 'fa-chevron-down');
+        }
+    }
+
+    function renderStatus() {
+        const screenNames = {
+            'intro': '店頭POP (タッチ待ち)',
+            'view_add_friend': '友だち追加 (プロフィール)',
+            'view_line_talk': 'LINEトーク',
+            'view_line_auth': 'LINE認可 (Profile+)',
+            'view_login_select': 'ログイン/新規選択',
+            'view_register': '新規登録フォーム',
+            'view_member_card': '会員証メイン',
+            'view_member_info': '会員情報確認',
+            'view_point_history': 'ポイント履歴',
+            'view_coupon_list': 'クーポン一覧',
+            'view_ticket_list': 'デジタル回数券',
+            'view_notice_detail': 'お知らせ詳細',
+            'view_sub_page': 'その他のページ'
+        };
+        
+        const statusScreenEl = document.getElementById('status-screen');
+        if (statusScreenEl) {
+            statusScreenEl.innerText = screenNames[state.currentScreen] || '';
+        }
+        
+        const dot = document.getElementById('status-auth-dot');
+        const text = document.getElementById('status-auth-text');
+        
+        if (dot && text) {
+            if (state.isAuthenticated) {
+                dot.classList.replace('bg-gray-400', 'bg-green-500');
+                text.innerText = '連携済み';
+            } else {
+                dot.classList.replace('bg-green-500', 'bg-gray-400');
+                text.innerText = '未連携';
+            }
+        }
+    }
+</script>
+
+</body>
+</html>
